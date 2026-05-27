@@ -1,0 +1,130 @@
+% impact_style.sty
+% Arquivo de estilo LaTeX Beamer compartilhado para as aulas da ImpactUFSCar
+% Desenvolvido para o curso de Momentum no IBOVESPA - Desafio Quant AI Itaú
+
+\ProvidesPackage{shared/impact_style}[2026/05/26 Estilo Customizado ImpactUFSCar]
+
+% --- PACOTES REQUERIDOS ---
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[portuguese]{babel}
+\RequirePackage{graphicx}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{booktabs}
+\RequirePackage{listings}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{hyperref}
+
+% --- PALETA DE CORES PREMIUM ---
+\definecolor{ImpactNavy}{RGB}{10, 25, 47}      % Azul escuro elegante (confiança)
+\definecolor{ItauOrange}{RGB}{236, 112, 20}    % Laranja Itaú vibrante (energia/foco)
+\definecolor{DarkCharcoal}{RGB}{45, 55, 72}    % Cinza chumbo (texto principal)
+\definecolor{LightGrey}{RGB}{245, 247, 250}    % Fundo de código / caixas
+\definecolor{SoftGrey}{RGB}{220, 224, 230}     % Bordas e divisores
+\definecolor{CodeGreen}{RGB}{46, 117, 89}      % Verde para comentários
+\definecolor{CodeBlue}{RGB}{27, 88, 163}       % Azul para palavras-chave
+\definecolor{CodeRed}{RGB}{163, 21, 21}        % Vermelho para strings
+
+% --- CONFIGURAÇÕES DO BEAMER ---
+\usetheme{default}
+\usecolortheme{default}
+
+% Remover símbolos de navegação inúteis do Beamer
+\setbeamertemplate{navigation symbols}{}
+
+% Cores dos elementos do Beamer
+\setbeamercolor{palette primary}{bg=ImpactNavy, fg=white}
+\setbeamercolor{palette secondary}{bg=ItauOrange, fg=white}
+\setbeamercolor{titlelike}{bg=white, fg=ImpactNavy}
+\setbeamercolor{structure}{fg=ImpactNavy}
+\setbeamercolor{normal text}{fg=DarkCharcoal}
+\setbeamercolor{item}{fg=ItauOrange}
+\setbeamercolor{caption}{fg=DarkCharcoal}
+
+% Fontes limpas e modernas
+\usefonttheme{professionalfonts}
+\setbeamerfont{title}{size=\Large, series=\bfseries, family=\sffamily}
+\setbeamerfont{subtitle}{size=\normalsize, series=\mdseries, family=\sffamily}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries, family=\sffamily}
+\setbeamerfont{caption}{size=\tiny}
+
+% Margens seguras para evitar cortes
+\setbeamersize{text margin left=0.7cm, text margin right=0.7cm}
+
+% --- CABEÇALHO E RODAPÉ PERSONALIZADOS ---
+\setbeamertemplate{headline}{
+  \ifnum\insertframenumber>1
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=1ex,leftskip=0.7cm,rightskip=0.7cm]{section in head/foot}
+      \usebeamerfont{subsection in head/foot}
+      \color{SoftGrey}\hrulefill\\
+      \color{DarkCharcoal}\textbf{\insertsectionhead} \hfill \color{ItauOrange}\insertsubsectionhead
+    \end{beamercolorbox}
+  \fi
+}
+
+\setbeamertemplate{footline}{
+  \ifnum\insertframenumber>1
+    \begin{beamercolorbox}[wd=\paperwidth,ht=3ex,dp=1.5ex,leftskip=0.7cm,rightskip=0.7cm]{author in head/foot}
+      \usebeamerfont{author in head/foot}
+      \color{SoftGrey}\hrulefill\\
+      \color{DarkCharcoal}\textbf{ImpactUFSCar} \textbar\ Intensivão Quant AI \hfill \color{ImpactNavy}\insertframenumber\ / \inserttotalframenumber
+    \end{beamercolorbox}
+  \fi
+}
+
+% --- ESTILO DE BLOCOS PERSONALIZADOS ---
+% Bloco "O Racional"
+\newenvironment{racional}[1]{
+  \vspace{0.05cm}
+  \begin{beamercolorbox}[wd=\textwidth,rounded=true,shadow=false,leftskip=0.3cm,rightskip=0.3cm,ht=2.3ex,dp=0.8ex]{palette primary}
+    \textbf{#1}
+  \end{beamercolorbox}
+  \begin{beamercolorbox}[wd=\textwidth,rounded=true,shadow=false,leftskip=0.3cm,rightskip=0.3cm,dp=1.0ex]{code background}
+    \small\color{DarkCharcoal}
+}{
+  \end{beamercolorbox}
+  \vspace{0.05cm}
+}
+
+% Bloco "O que Esperar"
+\newenvironment{esperar}[1]{
+  \vspace{0.05cm}
+  \begin{beamercolorbox}[wd=\textwidth,rounded=true,shadow=false,leftskip=0.3cm,rightskip=0.3cm,ht=2.3ex,dp=0.8ex]{palette secondary}
+    \textbf{#1}
+  \end{beamercolorbox}
+  \begin{beamercolorbox}[wd=\textwidth,rounded=true,shadow=false,leftskip=0.3cm,rightskip=0.3cm,dp=1.0ex]{code background}
+    \small\color{DarkCharcoal}
+}{
+  \end{beamercolorbox}
+  \vspace{0.05cm}
+}
+
+\setbeamercolor{code background}{bg=LightGrey}
+
+% --- CONFIGURAÇÃO ELEGANTE DE LISTINGS (CÓDIGO PYTHON) ---
+\lstset{
+  language=Python,
+  backgroundcolor=\color{LightGrey},
+  basicstyle=\ttfamily\scriptsize\color{DarkCharcoal},
+  keywordstyle=\bfseries\color{CodeBlue},
+  commentstyle=\itshape\color{CodeGreen},
+  stringstyle=\color{CodeRed},
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{SoftGrey},
+  frameround=tttt,
+  framesep=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  % Lógica crítica de não corte: desativada quebra automática para estabilidade no Beamer
+  breaklines=false,
+  numbers=none,
+  tabsize=4,
+  extendedchars=true,
+  inputencoding=utf8
+}
+
+\endinput

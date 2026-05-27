@@ -1,0 +1,251 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 1: O Universo Quant \& O Desafio Itaú}}
+\subtitle{Introdução ao Workflow Quantitativo e Séries Temporais Financeiras}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{O Processo Quantitativo}
+
+% --- SLIDE 2: O CICLO DE VIDA QUANT ---
+\begin{frame}{O Ciclo de Vida da Pesquisa Quantitativa}
+  \begin{racional}{O Processo Quantitativo Padrão da Indústria}
+    Desenvolver um algoritmo de trading não é tentativa e erro. Segue um pipeline científico rigoroso, desde a intuição econômica até o controle de riscos e código limpo.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. Hipótese Econômica}
+      \begin{itemize}
+        \item Qual anomalia de mercado estamos explorando? (ex: sub-reação de preços).
+      \end{itemize}
+      \textbf{2. Coleta e Limpeza de Dados}
+      \begin{itemize}
+        \item Garantir dados de qualidade, livres de vieses (Lookahead, Sobrevivência).
+      \end{itemize}
+      \textbf{3. Formulação do Sinal}
+      \begin{itemize}
+        \item Traduzir a hipótese em regras matemáticas claras.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{4. Backtesting}
+      \begin{itemize}
+        \item Simular a estratégia no passado de forma realista com custos.
+      \end{itemize}
+      \textbf{5. Avaliação de Performance \& Risco}
+      \begin{itemize}
+        \item Medir Sharpe, Volatilidade e Max Drawdown.
+      \end{itemize}
+      \textbf{6. Melhorias / IA}
+      \begin{itemize}
+        \item Adicionar filtros de regime ou modelos preditivos adicionais.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{O Desafio Itaú}
+
+% --- SLIDE 3: O DESAFIO QUANT AI ---
+\begin{frame}{O Desafio Quant AI do Itaú: O que os Juízes Avaliam?}
+  \begin{racional}{A Mentalidade de uma Asset Management}
+    Uma das maiores gestoras da América Latina não quer ver o portfólio que rendeu mais simplesmente por ter tido sorte. Eles buscam consistência, lógica econômica e rigor matemático.
+  \end{racional}
+
+  \textbf{Critérios Fundamentais de Avaliação:}
+  \begin{itemize}
+    \item \textbf{Consistência Teórica:} A estratégia faz sentido econômico ou comportamental?
+    \item \textbf{Ausência de Vieses:} O backtest é rigoroso? (Lookahead e Survivorship bias são eliminatórios).
+    \item \textbf{Modelagem de Custos:} Foram incluídos taxas da B3, corretagem e slippage realistas?
+    \item \textbf{Relação Retorno/Risco:} Foco absoluto no Sharpe Ratio e contenção de perdas (Drawdowns).
+    \item \textbf{Uso Inteligente de IA:} Como a Inteligência Artificial enriquece o processo quant?
+  \end{itemize}
+\end{frame}
+
+\section{Teoria dos Retornos}
+
+% --- SLIDE 4: RETORNOS SIMPLES VS LOG ---
+\begin{frame}{Teoria: Retorno Simples vs. Retorno Logarítmico}
+  \begin{racional}{Por que não usamos apenas preços brutos?}
+    Preços dependem da escala de cada ação. Os retornos removem a escala e nos permitem comparar diferentes ativos.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Retorno Simples ($R_t$)}
+      \[ R_t = \frac{P_t - P_{t-1}}{P_{t-1}} = \frac{P_t}{P_{t-1}} - 1 \]
+      \begin{itemize}
+        \item \textbf{Intuitivo:} É o ganho percentual que vemos no extrato da corretora.
+        \item \textbf{Problema:} Não é aditivo no tempo. Perder $50\%$ e ganhar $50\%$ não te deixa no zero a zero!
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Retorno Logarítmico ($r_t$)}
+      \[ r_t = \ln\left(\frac{P_t}{P_{t-1}}\right) = \ln(P_t) - \ln(P_{t-1}) \]
+      \begin{itemize}
+        \item \textbf{Aditividade:} Para calcular o retorno de 1 ano, basta somar os diários.
+        \item \textbf{Simetria:} Perder $50\%$ ($r_t = -0.693$) e recuperar exige ganhar $+0.693$, o que torna a matemática simétrica e melhor para estatística.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 5: CÓDIGO - BAIXANDO DADOS ---
+\begin{frame}[fragile]{Código: Baixando Dados com yfinance}
+  \begin{racional}{Acessando Dados do Mercado Financeiro}
+    O Yahoo Finance é uma fonte aberta clássica de dados diários ajustados por dividendos e eventos corporativos.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+import yfinance as yf
+
+# Definimos o ticker (PETR4 no Brasil) e o periodo
+ticker = "PETR4.SA"
+inicio = "2016-01-01"
+fim = "2026-01-01"
+
+# Baixamos a serie historica
+dados = yf.download(ticker, start=inicio, end=fim)
+precos = dados['Adj Close'].copy() # Fechamento Ajustado
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 6: CÓDIGO - CALCULANDO RETORNOS ---
+\begin{frame}[fragile]{Código: Cálculo de Retornos em Pandas}
+  \begin{racional}{Operações Vetorizadas no Pandas}
+    O Pandas permite calcular retornos sem fazer loops manuais (`for`), o que torna a computação muito rápida.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+
+# 1. Retorno Simples usando pct_change()
+retornos_simples = precos.pct_change()
+
+# 2. Retorno Logaritmico usando np.log e shift(1)
+retornos_log = np.log(precos / precos.shift(1))
+
+# Unimos tudo em um DataFrame e removemos os valores nulos (primeira linha)
+df_retornos = pd.DataFrame({
+    'Preco': precos,
+    'Simples': retornos_simples,
+    'Log': retornos_log
+}).dropna()
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 7: CÓDIGO - ESTATÍSTICA ---
+\begin{frame}[fragile]{Código: Estatísticas Descritivas e Anualização}
+  \begin{racional}{Estatística Descritiva}
+    Medimos a média (retorno esperado), volatilidade (desvio padrão/risco), assimetria (viés de cauda) e curtose (frequência de eventos extremos).
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Estatisticas diarias
+media_diaria = df_retornos['Log'].mean()
+vol_diaria = df_retornos['Log'].std()
+assimetria = df_retornos['Log'].skew()
+curtose = df_retornos['Log'].kurtosis()
+
+# Anualizacao (Assumindo 252 dias uteis de bolsa no Brasil)
+media_anual = media_diaria * 252
+vol_anual = vol_diaria * np.sqrt(252)  # Vol. anual
+\end{lstlisting}
+\end{frame}
+
+\section{Prática \& Resultados}
+
+% --- SLIDE 8: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 1}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao executar o script \texttt{aula\_1\_codigo.py}, processamos os retornos da PETR4 e geramos arquivos de auditoria e analise visual na raiz.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Exportacao de Dados (Auditoria)}
+      \begin{itemize}
+        \item \texttt{aula\_1\_retornos\_petr4.csv}
+        \item \texttt{aula\_1\_retornos\_petr4.xlsx}
+        \item Contem colunas de preco ajustado, retornos simples e retornos logaritmicos prontos para uso em planilhas ou relatorios.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{aula\_1\_distribuicao\_retornos.png}
+        \item Grafico comparando o histograma real de retornos com a Normal teorica.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.46\textwidth}
+      \textbf{Estatisticas de PETR4 no Console}
+      \begin{itemize}
+        \item \textbf{Total de Dias:} $\approx 2476$ dias.
+        \item \textbf{Retorno Diário Medio:} $0.000624$ ($0.06\%$).
+        \item \textbf{Retorno Anualizado:} $\approx 15.73\%$.
+        \item \textbf{Volatilidade Diária:} $0.026727$ ($2.67\%$).
+        \item \textbf{Volatilidade Anual:} $\approx 42.43\%$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 9: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: A Falha da Distribuicao Normal}
+  \begin{racional}{Por que nao podemos assumir que retornos sao Normais?}
+    A maioria dos modelos tradicionais de risco (ex: VaR parametrico) assume que os retornos seguem uma curva Gaussiana. A PETR4 prova empiricamente que essa premissa e perigosa.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Caudas Gordas (Leptocurtose)}
+      \begin{itemize}
+        \item Curtose da PETR4 e muito superior a 0 (Normal).
+        \item Na pratica, eventos extremos de mercado (quedas historicas, picos) acontecem com muito mais frequencia do que a Normal calcula.
+        \item Subestima severamente a chance de perdas catastroficas.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Assimetria Negativa (Skewness)}
+      \begin{itemize}
+        \item Assimetria negativa indica que a cauda esquerda (perdas) e mais longa e pesada.
+        \item Pânico de liquidez e choques macroeconomicos causam quedas rapidas e brutais.
+        \item O ganho e gradual, mas a perda e instantanea.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+% --- SLIDE 9: CONCLUSÃO ---
+\begin{frame}{Conclusão \& Próximos Passos}
+  \begin{racional}{Recapitulando a Aula 1}
+    Entendemos o ciclo quantitativo geral, como o Desafio do Itaú funciona, a matemática dos retornos logarítmicos e como carregar e analisar dados reais com Python de forma limpa.
+  \end{racional}
+
+  \textbf{Próxima Aula: A Tese de Momentum}
+  \begin{itemize}
+    \item Vamos estender a nossa análise de 1 única ação para uma lista inteira de ativos.
+    \item Entenderemos o conceito de Momentum Cross-Seccional (as ações vencedoras continuam vencendo?).
+    \item Calcularemos os retornos acumulados de 12 meses para ranquear nossa carteira.
+  \end{itemize}
+\end{frame}
+
+\end{document}

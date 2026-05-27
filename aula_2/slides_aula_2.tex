@@ -1,0 +1,239 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 2: Universo IBOVESPA \& Engenharia de Dados}}
+\subtitle{Qualidade de Dados, Vieses Críticos e Caching de Preços}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Qualidade}
+
+% --- SLIDE 2: GARBAGE IN, GARBAGE OUT ---
+\begin{frame}{Engenharia de Dados: ``Garbage In, Garbage Out''}
+  \begin{racional}{O Coração da Pesquisa Quantitativa}
+    O melhor modelo de Machine Learning ou a estratégia matemática mais brilhante falharão miseravelmente se os dados de entrada estiverem incorretos ou corrompidos.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Desafios de Dados Reais:}
+      \begin{itemize}
+        \item \textbf{Feriados:} Ativos não negociam em dias de feriado municipal (ex: aniversário de São Paulo).
+        \item \textbf{NaNs (Dados Faltantes):} Omissões de cotação por suspensão ou liquidez nula.
+        \item \textbf{Fusões e Aquisições:} Empresas que deixam de existir no meio do caminho.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Nossa Solução de Engenharia:}
+      \begin{itemize}
+        \item Criar uma matriz unificada onde todas as ações compartilham exatamente o mesmo índice de datas.
+        \item Aplicar preenchimentos inteligentes de NaNs baseados no último preço conhecido (\texttt{ffill}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Vieses}
+
+% --- SLIDE 3: VIÉS DE SOBREVIVÊNCIA ---
+\begin{frame}{O Perigo do Survivorship Bias (Viés de Sobrevivência)}
+  \begin{racional}{O Erro que Elimina do Desafio Itaú}
+    O viés de sobrevivência ocorre quando usamos apenas as empresas que existem HOJE no índice para simular o passado, ignorando as que faliram ou foram deslistadas.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Por que é um problema?}
+      \begin{itemize}
+        \item Ações que faliram (ex: OGX, Americanas recentemente) tiveram quedas drásticas.
+        \item Se simularmos o passado contendo apenas as vencedoras que sobreviveram até 2026, a rentabilidade do backtest será artificialmente inflada.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Como Mitigar no Desafio:}
+      \begin{itemize}
+        \item Explicar claramente no relatório que a lista de componentes ideal deve ser dinâmica.
+        \item Em nosso código, limpamos ativos com menos de 70\% de dados históricos para evitar IPOs recentes que enviesam a análise comparativa de longo prazo.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 4: EVENTOS CORPORATIVOS ---
+\begin{frame}{Preços Ajustados: Splits, Inplits e Dividendos}
+  \begin{racional}{A Importância do Ajuste Corporativo}
+    O preço de tela de uma ação pode cair repentinamente porque ela pagou um dividendo ou fez um desdobramento (split), e não porque houve desvalorização real.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Preço de Fechamento (Close)}
+      \begin{itemize}
+        \item É o preço bruto final negociado no dia.
+        \item \textbf{Problema:} Gráficos e retornos apresentarão quedas falsas em datas de distribuição de proventos.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Fechamento Ajustado (Adj Close)}
+      \begin{itemize}
+        \item O Yahoo Finance desconta retroativamente os proventos e splits de toda a série histórica.
+        \item \textbf{Rigor Quant:} No backtest, é obrigatório usar sempre o \texttt{Adj Close} para simular a riqueza real acumulada pelo investidor.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 5: CÓDIGO - SCRAPING WIKIPÉDIA ---
+\begin{frame}[fragile]{Código: Web Scraping do Universo IBOVESPA}
+  \begin{racional}{Captura Dinâmica do Universo de Ativos}
+    Usamos as bibliotecas \texttt{urllib} e \texttt{BeautifulSoup} para ler a tabela de componentes do IBOVESPA na Wikipédia de forma automatizada.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+import urllib.request
+from bs4 import BeautifulSoup
+
+url = "https://pt.wikipedia.org/wiki/Lista_de_companhias_citadas_no_Ibovespa"
+req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+html = urllib.request.urlopen(req).read()
+
+soup = BeautifulSoup(html, 'html.parser')
+table = soup.find('table')
+rows = table.find_all('tr')[1:] # Pula cabecalho
+
+# Extraimos os tickers e adicionamos o sufixo da B3 (.SA)
+tickers = [r.find_all('td')[0].text.strip() + ".SA" for r in rows if len(r.find_all('td')) > 0]
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 6: CÓDIGO - LIMPEZA DE DADOS ---
+\begin{frame}[fragile]{Código: Tratamento de Dados Faltantes e NaNs}
+  \begin{racional}{Estabilidade Operacional}
+    Filtramos ativos com muitos NaNs (evitando empresas com histórico curto de negociação) e aplicamos alinhamento temporal rigoroso.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Baixamos todos os dados do Yahoo Finance
+dados = yf.download(tickers, start="2016-01-01", end="2026-01-01")
+precos_brutos = dados['Close'].copy()
+
+# Removemos acoes com mais de 30% de NaNs (ex: IPOs recentes)
+limite_nan = 0.30
+proporcao_nan = precos_brutos.isna().mean()
+ativos_para_remover = proporcao_nan[proporcao_nan > limite_nan].index.tolist()
+precos_limpos = precos_brutos.drop(columns=ativos_para_remover)
+
+# Preenchimento de lacunas diarias: ffill (forward) seguido por bfill (backward)
+precos_limpos = precos_limpos.ffill().bfill()
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 7: CÓDIGO - CACHING LOCAL ---
+\begin{frame}[fragile]{Código: Caching de Dados em CSV}
+  \begin{racional}{Velocidade e Resiliência}
+    Fazer downloads pesados do Yahoo Finance a cada execução gasta banda, é lento e pode falhar. Salvar os dados limpos localmente resolve esses problemas.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Salvamos a matriz final limpa em formato CSV na pasta do projeto
+caminho_csv = "../ibovespa_precos_limpos.csv"
+precos_limpos.to_csv(caminho_csv)
+
+print(f"Salvo com sucesso! Dimensoes: {precos_limpos.shape}")
+# A partir da proxima aula, leremos este CSV instantaneamente!
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 8: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 2}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao executar o script \texttt{aula\_2\_codigo.py}, estruturamos a base offline e analisamos a qualidade de dados e o viés de sobrevivência.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Exportacao de Dados (Metadados)}
+      \begin{itemize}
+        \item \texttt{aula\_2\_analise\_survivorship.csv}
+        \item \texttt{aula\_2\_analise\_survivorship.xlsx}
+        \item Mapeia a taxa de dados nulos de cada ativo e indica quais sobreviveram ao filtro de $30\%$.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{aula\_2\_distribuicao\_nans.png}
+        \item Mostra a proporção de dados faltantes para os 15 piores ativos, evidenciando o limite de corte de dados.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Matriz de Precos Limpos}
+      \begin{itemize}
+        \item \texttt{ibovespa\_precos\_limpos.csv} (salvo na raiz para as próximas aulas).
+        \item \textbf{Acoes Validadas:} $52$ ativos.
+        \item \textbf{Linhas (Dias):} $2491$ dias.
+        \item \textbf{Tratamento:} Alinhamento de datas, \texttt{ffill} para feriados e \texttt{bfill} para NaNs iniciais.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 9: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: A Gravidade do Vies de Sobrevivencia}
+  \begin{racional}{Por que o Vies de Sobrevivencia e Eliminatorio?}
+    O viés de sobrevivência (Survivorship Bias) e o maior causador de backtests falsos e frustrações de investidores no mundo real.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Erro do Investidor Comum}
+      \begin{itemize}
+        \item Testar uma estratégia hoje usando apenas as empresas que compõem o IBOVESPA hoje.
+        \item As empresas que ffaliram (ex: OGX, MMX, Americanas) sofreram desvalorizações catastróficas e saíram do índice.
+        \item Ignorar essas empresas faz o histórico parecer muito melhor do que teria sido de fato.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Como Mitigar Cientificamente}
+      \begin{itemize}
+        \item Usar bancos de dados point-in-time que guardam a composição histórica exata de cada mês.
+        \item Tratar a lista de ativos como um universo aberto.
+        \item O nosso filtro de corte de $30\%$ de NaNs remove empresas com histórico excessivamente curto ou IPOs recentes que enviesam o sinal de Momentum.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 10: CONCLUSÃO ---
+\begin{frame}{Conclusão \& Proximos Passos}
+  \begin{racional}{Recapitulando a Aula 2}
+    Garantimos uma base solida livre de vieses primarios, compreendemos o vies de sobrevivencia, a importancia dos precos ajustados e criamos nossa base offline ultra veloz.
+  \end{racional}
+
+  \textbf{Proxima Aula: A Tese de Momentum \& Ranks Cross-Seccionais}
+  \begin{itemize}
+    \item Usaremos nossa base de dados local salva para formular os sinais de Momentum.
+    \item Logica do momentum $12-1$ (excluir o ultimo mes e por que).
+    \item Calculo de ranks vetorizados mensais e selecao dinamica de portfolios vencedores.
+  \end{itemize}
+\end{frame}
+
+\end{document}

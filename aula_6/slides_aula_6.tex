@@ -1,0 +1,300 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 6: Inovação Quant: Filtro de Regime}}
+\subtitle{Chaveamento de Risco, Média Móvel de 10 Meses e Capital Protegido}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Recapitulação}
+
+% --- SLIDE 2: RECAPITULANDO AULA 1 A 3 ---
+\begin{frame}{Recapitulando as Aulas 1 a 3: Pipeline e Sinais}
+  \begin{racional}{Limpeza Sem Viés de Sobrevivência e Sinais Cross-Seccionais}
+    Construímos a fundação de dados de 10 anos do IBOVESPA e traduzimos a hipótese de sub-reação a notícias em ranks de Momentum 12-1.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Integridade dos Dados:}
+      \begin{itemize}
+        \item Wikipedia scraping dinâmico contornando o viés de sobrevivência.
+        \item Tratamento de NaNs, ffill e cache salvo na raiz em \texttt{ibovespa\_precos\_limpos.csv}.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Formulação de Sinais de Momentum:}
+      \begin{itemize}
+        \item Momentum 12-1 mensal excluindo ruídos de curto prazo.
+        \item Classificação cross-seccional percentual gerando carteiras de Winners ($\ge 0.8$).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 3: RECAPITULANDO AULA 4 E 5 ---
+\begin{frame}{Recapitulando as Aulas 4 e 5: Backtest e Risco}
+  \begin{racional}{Simulação Líquida de Fricção e Métricas de Volatilidade}
+    Validamos a carteira em um motor vetorizado realista com custos da B3 de $0.30\%$ e calculamos as métricas de performance ajustadas.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Simulação Livre de Vieses:}
+      \begin{itemize}
+        \item Defasagem temporal de retornos com \texttt{.shift(-1)} eliminando vazamento de futuro (Lookahead Bias).
+        \item Dedução mensal de custos baseada no turnover real.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Avaliação de Performance:}
+      \begin{itemize}
+        \item Anualização geométrica via CAGR e de desvio padrão pela raiz do tempo ($\sigma \times \sqrt{12}$).
+        \item Sharpe Ratio deduzindo Selic de $6\%$, e Maximum Drawdown pico-a-fundo via \texttt{.cummax()}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{O Problema}
+
+% --- SLIDE 4: LIMITAÇÕES DO MOMENTUM ---
+\begin{frame}{O Grande Desafio: Sobrevivendo a Bear Markets}
+  \begin{racional}{A Fragilidade Sistêmica das Estratégias Direcionais}
+    Estratégias puras de Momentum sofrem severamente durante crises e mercados em forte queda generalizada (Bear Markets), pois todas as ações caem em conjunto.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Impacto do Risco de Cauda:}
+      \begin{itemize}
+        \item Em crashes (ex: Pandemia 2020), o Momentum acumula perdas elevadas, com drawdowns de pico a fundo superiores a $37\%$.
+        \item A correlação entre os ativos dispara para 1.0, anulando os benefícios da diversificação.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{A Limitação Long-Short:}
+      \begin{itemize}
+        \item A carteira comprada e vendida reduz o drawdown de mercado, mas dobra o giro e os custos operacionais da B3.
+        \item O Sharpe cai para $0.18$ devido aos atritos frequentes de corretagem.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{O Filtro}
+
+% --- SLIDE 5: A INOVAÇÃO QUANT ---
+\begin{frame}{A Inovação Quant: Filtro de Regime Dinâmico}
+  \begin{racional}{Trend Following Aplicado a Portfólios}
+    A Média Móvel Simples de 10 meses ($SMA10$) em dados mensais é equivalente à média clássica de 200 dias úteis diária, atuando como o maior divisor de regimes.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Conceito da Inovação:}
+      \begin{itemize}
+        \item Não operamos apenas a seleção de ativos (alfa), mas também a exposição tática de risco ao mercado (beta).
+        \item Mapeamos a tendência de longo prazo do próprio índice de mercado para ditar o nível de exposição do robô.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{A Regra de Tomada de Decisão:}
+      \begin{itemize}
+        \item \textbf{Mercado em Tendência de Alta:} Exposição total.
+        \item \textbf{Mercado em Tendência de Baixa:} Exposição zero (zeragem tática de risco).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 6: ALOCAÇÃO E CAIXA ---
+\begin{frame}{A Regra de Chaveamento e Alocação de Caixa}
+  \begin{racional}{Rendimento Selic e Capital Protegido em Quedas}
+    Quando a tendência do mercado é de baixa, migramos o capital das ações para Caixa, rendendo a taxa Selic/CDI estável e protegendo o principal.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. Bull Market (Alta de Mercado):}
+      \begin{itemize}
+        \item $\text{Preço do Índice}_t > \text{SMA10}_t$.
+        \item \textbf{Ação:} Portfólio 100\% investido nas ações vencedoras de Momentum (Winners).
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{2. Bear Market (Baixa de Mercado):}
+      \begin{itemize}
+        \item $\text{Preço do Índice}_t \le \text{SMA10}_t$.
+        \item \textbf{Ação:} Portfólio 100\% em Caixa rendendo taxa livre de risco CDI de $6\%$ a.a. ($0.487\%$ ao mês).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 7: CÓDIGO - MÉDIA MÓVEL ---
+\begin{frame}[fragile]{Código: Tendência do Índice com Média Móvel}
+  \textit{Vetorização de média móvel rolante utilizando Pandas para extrair regimes:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+# 1. Valor acumulado do indice (Benchmark EW)
+indice = (1 + retorno_bench.fillna(0.0)).cumprod()
+
+# 2. Media Movel de 10 meses (SMA10)
+sma_indice = indice.rolling(window=10).mean()
+
+# 3. Sinal de Regime: 1 (Bull Market), 0 (Bear Market)
+sinal_regime = (indice > sma_indice).astype(float)
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 8: CÓDIGO - SIMULAÇÃO COM CAIXA ---
+\begin{frame}[fragile]{Código: Simulação do Chaveamento de Risco}
+  \textit{Simulação cronológica segura que implementa as decisões de alocação de Caixa:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+retorno_regime = [0.0]
+rf_mensal = (1 + 0.06) ** (1/12) - 1
+
+for i in range(1, len(retorno_liquido_long.index)):
+    data = retorno_liquido_long.index[i]
+    # Decisao com o sinal do fim do mes anterior (t-1)
+    sinal_decisao = sinal_regime.loc[retorno_liquido_long.index[i-1]]
+    
+    if np.isnan(sinal_decisao) or sinal_decisao == 1.0:
+        retorno_regime.append(retorno_liquido_long.loc[data])
+    else:
+        retorno_regime.append(rf_mensal)
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 9: CÓDIGO - CONSOLIDAÇÃO ---
+\begin{frame}[fragile]{Código: Consolidação de Carteiras}
+  \textit{Alinhamento cronológico das estratégias e computação final das estatísticas:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+# 1. Cria serie com os retornos do regime protegido
+df_regime_ret = pd.Series(retorno_regime, index=retorno_liquido_long.index)
+
+# 2. Alinha os retornos em DataFrame
+df_comp = pd.DataFrame({
+    'Momentum_LongOnly': retorno_liquido_long.shift(1),
+    'Momentum_Protegido': df_regime_ret.shift(1),
+    'Benchmark_IBOV': retorno_bench.shift(1)
+}).dropna()
+\end{lstlisting}
+\end{frame}
+
+\section{Prática \& Resultados}
+
+% --- SLIDE 10: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 6}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao rodar o script \texttt{aula\_6\_codigo.py}, processamos a protecao de capital SMA10 e geramos planilhas e graficos analiticos.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Exportacao de Dados}
+      \begin{itemize}
+        \item \texttt{aula\_6\_sinais\_regime\_historico.csv}
+        \item \texttt{aula\_6\_sinais\_regime\_historico.xlsx}
+        \item Contem a serie do indice, o valor da media movel SMA10 e o status do regime de risco a cada mes.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{curva\_performance\_regime.png} (curva dupla de patrimonio e drawdown).
+        \item \texttt{aula\_6\_meses\_por\_regime.png} (distribuicao de regimes).
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Metricas Pos-Filtro (2016-2026)}
+      \begin{itemize}
+        \item \textbf{Momentum Long-Only:} Sharpe de \textbf{0.45}, Vol de $22.83\%$, MDD de \textbf{-37.13\%}.
+        \item \textbf{Momentum Protegido (SMA10):} Sharpe de \textbf{0.71}, Vol de $16.14\%$, MDD de \textbf{-19.30\%}.
+        \item \textbf{Benchmark IBOVESPA EW:} Sharpe de \textbf{0.63}, Vol de $24.32\%$, MDD de \textbf{-37.75\%}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 11: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: O Efeito Atraso (Lagging) da SMA10}
+  \begin{racional}{Por que a Media Movel nao e a Solucao Perfeita?}
+    A SMA10 reduziu o pior drawdown de $-37\%$ para $-19\%$, mas cobra um pedagio de custos em momentos especificos do mercado.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{A Vantagem da Protecao}
+      \begin{itemize}
+        \item Em Bear Markets prolongados (juros altos ou crise de commodities), o robô fica 100\% em Caixa rendendo CDI estável de $6\%$.
+        \item Preservação de capital e tranquilidade psicologica para o cotista.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{O Custo do Atraso (Lagging)}
+      \begin{itemize}
+        \item Em recuperações rápidas em "V" (como no rali pós-COVID de 2020), o índice sobe muito mais rápido do que a SMA10 reage.
+        \item O robô permanece travado em Caixa por vários meses no início da alta, perdendo a valorização inicial.
+        \item \textbf{ML (Próxima Aula):} Usaremos Machine Learning para prever regimes sem atraso!
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 11: CONEXÃO COM O DESAFIO ITAÚ ---
+\begin{frame}{Como a Banca da Itaú Asset Julga a Inovação Quant}
+  \begin{racional}{Diferenciação Metodológica frente ao Comitê Técnico}
+    Os gestores do Itaú sabem que Momentum funciona bem em Bull Markets, mas procuram equipes que dominem o controle ativo de risco em quedas e crises de mercado.
+  \end{racional}
+
+  \textbf{Destaques fundamentais para apresentar no Pitch:}
+  \begin{itemize}
+    \item \textbf{Matematização da Proteção:} Explicar como a SMA10 reduz a volatilidade do portfólio de ações ao transformá-lo em Caixa com Selic estável.
+    \item \textbf{Aumento de Eficiência (Alfa):} Mostrar que o Sharpe do robô protegido (**0,71**) bate o mercado (**0,63**) de forma estatisticamente consistente.
+    \item \textbf{Mitigação de Risco de Cauda:} Provar que o portfólio sobreviveu à Covid em 2020 e ao mercado de juros altos limitando o drawdown a apenas $-19\%$.
+  \end{itemize}
+\end{frame}
+
+% --- SLIDE 12: CONCLUSÃO ---
+\begin{frame}{Conclusão \& Próximos Passos}
+  \begin{racional}{O que Consolidamos na Aula 6}
+    Construímos uma inovação robusta de chaveamento tático baseada em médias móveis de longo prazo, reduzindo o drawdown pela metade e elevando o Sharpe.
+  \end{racional}
+
+  \textbf{Próxima Aula: Inteligência Quant Avançada: Machine Learning (Aula 7)}
+  \begin{itemize}
+    \item Inteligência Artificial: Substituir a média móvel por um modelo de **Regressão Logística** da biblioteca \texttt{scikit-learn}.
+    \item Features preditivas baseadas em volatilidade, momentum e dispersão.
+    \item Divisão temporal rigorosa (sem data leakage) para treinar em 2016-2022 e predizer em 2023-2026.
+    \item O Roteiro Final do Pitch e do Relatório Científico para o Itaú!
+  \end{itemize}
+\end{frame}
+
+\end{document}

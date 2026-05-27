@@ -1,0 +1,366 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 3: A Tese de Momentum \& Ranks Cross-Seccionais}}
+\subtitle{Sinais de Momentum 12-1, Ranks Cross-Seccionais e Quintis}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Recapitulação}
+
+% --- SLIDE 2: RECAPITULANDO A AULA 1 ---
+\begin{frame}{Recapitulando a Aula 1: O Começo do Processo Quant}
+  \begin{racional}{Séries Temporais e o Fluxo de Pesquisa}
+    Na Aula 1, estabelecemos a base teórica de Finanças Quantitativas e o fluxo de estruturação de uma estratégia sistemática passo a passo.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O que aprendemos sobre dados:}
+      \begin{itemize}
+        \item \textbf{Download de Dados:} Captura de cotações diárias brutas via \texttt{yfinance} (PETR4).
+        \item \textbf{Retornos Quant:} Diferença teórica entre retornos simples vs. logarítmicos.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Conexão com o Desafio Itaú:}
+      \begin{itemize}
+        \item A banca avalia a compreensão de séries temporais.
+        \item Estatísticas descritivas (média, desvio padrão, curtose) validam as premissas de risco do robô.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 3: RECAPITULANDO A AULA 2 ---
+\begin{frame}{Recapitulando a Aula 2: Limpeza Rigorosa \& IBOVESPA}
+  \begin{racional}{Aquisição Dinâmica e Combate a Vieses}
+    Criamos o nosso pipeline robusto de cotações e mitigamos os erros clássicos de dados (vieses) que eliminam a maioria dos grupos no Desafio.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{A Conquista da Engenharia de Dados:}
+      \begin{itemize}
+        \item \textbf{Mitigação de Vieses:} Scraping do IBOVESPA para evitar o Viés de Sobrevivência.
+        \item \textbf{Limpeza de NaNs:} Exclusão de IPOs recentes ($<30\%$ dados) e preenchimento via \texttt{ffill}.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{O Resultado Salvo (Cache Local):}
+      \begin{itemize}
+        \item Consolidamos 10 anos de preços diários ajustados por dividendos.
+        \item Criamos o cache \texttt{ibovespa\_precos\_limpos.csv} na raiz do projeto.
+        \item \textbf{Acesso Offline:} Leitura instantânea para as próximas etapas!
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{A Tese}
+
+% --- SLIDE 4: O QUE É MOMENTUM ---
+\begin{frame}{O Efeito Momentum: A Hipótese Comportamental}
+  \begin{racional}{Por que Ações Ganhadoras Tendem a Continuar Ganhando?}
+    Documentado nos EUA por Jegadeesh e Titman (1993), o Momentum é uma das anomalias mais robustas do mercado. Ela contraria a Hipótese de Eficiência de Mercado Forte.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. Sub-reação a Novas Informações}
+      \begin{itemize}
+        \item Analistas e investidores demoram a incorporar resultados excelentes.
+        \item Quando uma empresa reporta lucros históricos, o preço sobe, mas lentamente, criando uma persistência de alta por vários meses.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{2. O Efeito Manada (Herding)}
+      \begin{itemize}
+        \item Investidores institucionais e de varejo compram o que já está subindo para evitar a ``dor de ficar de fora'' (FOMO).
+        \item Isso empurra o preço ainda mais para cima no médio prazo (3 a 12 meses).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Regras de Trade}
+
+% --- SLIDE 5: LOOKBACK VS HOLDING ---
+\begin{frame}{Janela de Lookback vs. Janela de Holding}
+  \begin{racional}{O Ciclo Operacional do Rebalanceamento}
+    Toda estratégia quantitativa sistemática necessita de parâmetros operacionais rígidos. Nós definimos quando medir os sinais e quando negociar de forma recorrente.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Janela de Lookback (Formação):}
+      \begin{itemize}
+        \item É o período passado ($L$ meses) em que acumulamos os retornos para decidir quem são as ações campeãs e perdedoras.
+        \item Usaremos a janela padrão de **12 meses**, ideal para capturar o prêmio de Momentum.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Janela de Holding (Manutenção):}
+      \begin{itemize}
+        \item É o período de tempo ($H$ meses) em que mantemos a carteira antes de refazer os cálculos.
+        \item Usaremos **1 mês**. Ou seja, todo fim de mês a carteira é rebalanceada na B3.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 6: MOMENTUM 12-1 ---
+\begin{frame}{A Lógica do Momentum 12-1 e o Ruído de Curto Prazo}
+  \begin{racional}{Evitando a Reversão à Média e o Lookahead Bias}
+    Por que a literatura profissional não usa os últimos 12 meses fechados, mas sim do mês $t-12$ ao mês $t-1$ (excluindo o mês mais recente)?
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. Reversão à Média de Curto Prazo:}
+      \begin{itemize}
+        \item No curtíssimo prazo (últimos 30 dias), ações que subiram muito sofrem pressão vendedora de realização de lucros e fluxos de liquidez.
+        \item Excluir o último mês ($t-1$) filtra esse ruído e deixa apenas o momentum persistente.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{2. Prevenção ao Lookahead Bias:}
+      \begin{itemize}
+        \item No fechamento do mês $t$, tomamos a decisão usando apenas os preços medidos até $t$. 
+        \item A fórmula do sinal de Momentum 12-1 é dada por:
+          \[ R_{lookback} = \frac{P_{t-1}}{P_{t-12}} - 1 \]
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Ranks}
+
+% --- SLIDE 7: RANKING CROSS-SECCIONAL ---
+\begin{frame}{Ranks Cross-Seccionais: O Conceito de Força Relativa}
+  \begin{racional}{Diferença de Momentum Absoluto vs. Relativo}
+    O Momentum Cross-Seccional (Relativo) compara as ações entre si. Não nos importa se a ação subiu 50% em termos absolutos; o que importa é se ela subiu mais do que as outras ações no mesmo período.
+  \end{racional}
+
+  \textbf{Como calculamos o Ranking a cada mês:}
+  \begin{enumerate}
+    \item Para cada mês, calculamos o retorno acumulado 12-1 de todas as ações limpas.
+    \item Ordenamos as ações do menor retorno para o maior.
+    \item Convertemos essa ordem para um **Rank Percentual** na escala de $0.0$ a $1.0$:
+      \begin{itemize}
+        \item Ação com a pior rentabilidade do mês: Rank $0.0$.
+        \item Ação mediana: Rank $0.5$.
+        \item Ação com a maior rentabilidade: Rank $1.0$.
+      \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+% --- SLIDE 8: COMPOSIÇÃO POR QUINTIS ---
+\begin{frame}{Composição de Portfólios por Quintis (Winners vs. Losers)}
+  \begin{racional}{Robustez de Alocação de Pesos Iguais (Equal-Weighted)}
+    Tentativas de otimizar pesos perfeitos no sinal geralmente falham devido a overfitting. Dividir o capital igualmente entre as melhores ações é a abordagem quant mais robusta.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Winners Quintil (Top 20\% - Long)}
+      \begin{itemize}
+        \item Selecionamos as ações com Rank Percentual $\ge 0.8$.
+        \item Se o universo possui 50 ações, compramos as 10 campeãs.
+        \item Cada vencedora recebe peso igual de $10\%$.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Losers Quintil (Bottom 20\% - Short)}
+      \begin{itemize}
+        \item Selecionamos as ações com Rank Percentual $\le 0.2$.
+        \item Representa as piores empresas da bolsa no período.
+        \item A estratégia Long-Short venderá estes ativos, esperando lucrar com a queda.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 9: CÓDIGO - LEITURA ---
+\begin{frame}[fragile]{Código: Leitura Offline e Reamostragem Mensal}
+  \begin{racional}{Eficiência Operacional em Pandas}
+    Carregamos o cache criado na Aula 2 e convertemos a base de diária para mensal pegando a última cotação de cada mês de forma vetorizada.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# 1. Lendo o cache de precos da Aula 2
+path = "../ibovespa_precos_limpos.csv"
+precos = pd.read_csv(path, index_col=0, parse_dates=True)
+
+# 2. Resampar para o fim de mes (ME)
+precos_mensais = precos.resample('ME').last()
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 10: CÓDIGO - SINAL TEMPORAL ---
+\begin{frame}[fragile]{Código: Construindo o Sinal Temporal 12-1}
+  \begin{racional}{Vetorização Temporal com Shift}
+    O método \texttt{.shift(k)} desloca a série temporal em $k$ períodos. Usamos essa propriedade para obter os preços defasados sem recorrer a loops lentos.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Preco de 1 mes atras (Fim do mes t-1)
+preco_t_1 = precos_mensais.shift(1)
+
+# Preco de 12 meses atras (Fim do mes t-12)
+preco_t_12 = precos_mensais.shift(12)
+
+# Sinal de Momentum: Retorno Acumulado 12-1
+retornos_lookback = (preco_t_1 / preco_t_12) - 1
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 11: CÓDIGO - RANKS ---
+\begin{frame}[fragile]{Código: Rankings Cross-Seccionais e Quintis}
+  \begin{racional}{Computando a Força Relativa}
+    Usamos a função \texttt{.rank()} no eixo das colunas (\texttt{axis=1}) com o parâmetro \texttt{pct=True} para gerar a escala percentual instantânea.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Ranks percentuais mensais de todas as acoes (0.0 a 1.0)
+ranks = retornos_lookback.rank(axis=1, pct=True)
+
+# Atribuindo pesos iguais para os Winners (Rank >= 0.8)
+pesos_winners = pd.DataFrame(0.0, index=ranks.index, columns=ranks.columns)
+for data in ranks.index:
+    linha = ranks.loc[data]
+    vencedores = linha[linha >= 0.8].index
+    if len(vencedores) > 0:
+        pesos_winners.loc[data, vencedores] = 1.0 / len(vencedores)
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 12: CÓDIGO - EXTRATO DE CARTEIRA ---
+\begin{frame}[fragile]{Código: Imprimindo Carteiras Históricas}
+  \begin{racional}{Extrato no Terminal}
+    Para fins pedagógicos, ordenamos as ações em uma data específica (ex: Dezembro de 2024) e filtramos os quintis de compra e venda.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Filtro de Winners (Top 20%) para Dezembro 2024
+dt = pd.to_datetime("2024-12-31")
+idx = ranks.index.get_indexer([dt], method='nearest')[0]
+data = ranks.index[idx]
+
+df_exemplo = pd.DataFrame({
+    'Retorno_%': retornos_lookback.loc[data] * 100,
+    'Rank': ranks.loc[data]
+}).dropna().sort_values('Rank', ascending=False)
+
+top_winners = df_exemplo[df_exemplo['Rank'] >= 0.8]
+\end{lstlisting}
+\end{frame}
+
+\section{Prática \& Resultados}
+
+% --- SLIDE 13: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 3}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao executar o script \texttt{aula\_3\_codigo.py}, processamos os ranks mensais e salvamos a analise da carteira do fechamento de \textbf{31/12/2024}.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Exportacao da Carteira}
+      \begin{itemize}
+        \item \texttt{aula\_3\_carteira\_dezembro\_2024.csv}
+        \item \texttt{aula\_3\_carteira\_dezembro\_2024.xlsx}
+        \item Contem todos os ativos do universo ranqueados com seus retornos 12-1 e ranks percentuais.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{aula\_3\_carteira\_dezembro\_2024.png}
+        \item Grafico de barras horizontais exibindo os extremos da alocacao (top 5 Winners vs bottom 5 Losers).
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Ativos Selecionados (Exemplo)}
+      \begin{itemize}
+        \item \textbf{Winners (Comprar):} $11$ ativos com Rank $\ge 0.8$ (ex: CMIG4 com retorno de $+32\%$, WEGE3, SBSP3, PETR4). Peso: $\approx 9.09\%$ cada.
+        \item \textbf{Losers (Evitar/Vender):} $10$ ativos com Rank $\le 0.2$ (ex: COGN3 com retorno de $-45\%$, YDUQ3, MGLU3, MRVE3). Peso: $10\%$ cada no Short.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 14: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: A Inercia dos Vencedores da B3}
+  \begin{racional}{O que Explica a Performance da Carteira em Dezembro de 2024?}
+    Analisar a lista de Winners e Losers nos permite traduzir formulas matematicas em racional economico real de mercado.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Racional de CMIG4 e WEGE3}
+      \begin{itemize}
+        \item Ações como CMIG4 e WEGE3 figuravam no topo devido a resultados operacionais consistentes e robustez financeira.
+        \item \textbf{Sub-reacao:} Investidores demoram a precificar a recorrencia de lucros destas companhias, permitindo que a tendencia de alta dure de $3$ a $12$ meses.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{O Racional de COGN3 e YDUQ3}
+      \begin{itemize}
+        \item Empresas do setor educacional enfrentaram dificuldades macroeconomicas e alta alavancagem financeira.
+        \item \textbf{Efeito Manada:} A queda continuada e alimentada pela pressao de venda institucional de fundos que liquidam suas posicoes, acelerando a perda de valor.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 14: CONEXÃO COM O DESAFIO ITAÚ ---
+\begin{frame}{Como a Banca do Itaú Avalia Este Passo}
+  \begin{racional}{O Crivo dos Profissionais da Asset}
+    Para ganhar o prêmio principal, o grupo da ImpactUFSCar precisa demonstrar rigor estatístico na estruturação de portfólios sistemáticos.
+  \end{racional}
+
+  \textbf{O que os gestores do Itaú buscam avaliar aqui:}
+  \begin{itemize}
+    \item \textbf{Justificativa de Parâmetros:} Por que escolheram $Lookback = 12$ e $Holding = 1$? (Citar Jegadeesh e Titman mostra conhecimento acadêmico sólido).
+    \item \textbf{Prevenção ao Lookahead Bias:} Deixar claro que a carteira do mês $t$ só compra ações no mês $t+1$. A banca analisa a defasagem temporal de forma implacável!
+    \item \textbf{Vetorização de Performance:} O uso de operações matriciais com Pandas em vez de loops lentos (`for`) demonstra alta capacidade de desenvolvimento de software moderno.
+  \end{itemize}
+\end{frame}
+
+% --- SLIDE 15: CONCLUSÃO ---
+\begin{frame}{Conclusão \& Próximos Passos}
+  \begin{racional}{Recapitulando a Aula 3}
+    Parabéns! Formulamos a matemática dos sinais de trading, entendemos o viés de lookahead, calculamos os ranks percentuais cross-seccionais e mapeamos nossa carteira de forma limpa.
+  \end{racional}
+
+  \textbf{Próxima Aula: O Motor de Backtest Vetorizado (Aula 4)}
+  \begin{itemize}
+    \item Como simular os retornos acumulados históricos desse portfólio ao longo de 10 anos.
+    \item A matemática do rebalanceamento de portfólio: multiplicar pesos por retornos futuros.
+    \item Incorporação de atrito real de trading da B3 (taxas de emolumentos e corretagem de 0.30% sobre o turnover) para garantir fidelidade de simulação institucional.
+  \end{itemize}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,356 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 4: O Motor de Backtest Vetorizado}}
+\subtitle{Simulação Histórica, Evitando Vieses e Modelando Custos Reais}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Recapitulação}
+
+% --- SLIDE 2: RECAPITULANDO AULA 1 E 2 ---
+\begin{frame}{Recapitulando as Aulas 1 e 2: O Pipeline de Dados}
+  \begin{racional}{Dados Limpos, Sem Viés e em Cache}
+    Construímos um pipeline de dados robusto de 10 anos do IBOVESPA livre de viés de sobrevivência, salvo em um cache local de alta performance.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Ingestão e Limpeza de Dados:}
+      \begin{itemize}
+        \item \textbf{Scraping Wikipédia:} Tickers históricos dinâmicos neutralizando o \textbf{Viés de Sobrevivência}.
+        \item \textbf{NaNs e ffill:} Preenchimento de buracos de negociação para integridade das matrizes.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Cache Local Offline:}
+      \begin{itemize}
+        \item Dados consolidados em \texttt{ibovespa\_precos\_limpos.csv}.
+        \item Garante que o desenvolvimento do nosso robô de trade seja instantâneo, local e 100\% offline.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 3: RECAPITULANDO A AULA 3 ---
+\begin{frame}{Recapitulando a Aula 3: Formulação de Sinais e Pesos}
+  \begin{racional}{Teoria de Momentum, Ranks Percentuais e Quintis}
+    Traduzimos a hipótese comportamental de sub-reação do mercado em regras quantitativas sistemáticas de alocação por força relativa.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Matemática dos Sinais:}
+      \begin{itemize}
+        \item \textbf{Momentum 12-1:} Retorno acumulado de 12 meses excluindo o último mês ($t-1$) contra ruídos.
+        \item \textbf{Rank Percentual:} Ativos ranqueados na escala $0.0$ a $1.0$ via \texttt{.rank(axis=1, pct=True)}.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Carteiras de Quintil:}
+      \begin{itemize}
+        \item Quintil Superior (\textbf{Winners $\ge 0.8$}) recebe pesos iguais ($1/N$).
+        \item Quintil Inferior (\textbf{Losers $\le 0.2$}) mapeia as piores ações.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Simulação}
+
+% --- SLIDE 4: O QUE É BACKTEST ---
+\begin{frame}{O que é um Backtest? Simulação Histórica Vetorizada}
+  \begin{racional}{Validação Estatística de Estratégias do Passado}
+    Processo de aplicar regras sistemáticas a dados do passado para verificar a robustez matemática e a rentabilidade histórica do modelo quantitativo.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Backtest Vetorizado (Pandas):}
+      \begin{itemize}
+        \item Utiliza álgebra matricial para computar todos os períodos de uma vez só.
+        \item Velocidade extrema: simula 10 anos de histórico em milissegundos.
+        \item Ideal para pesquisa e otimização rápida de estratégias.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Backtest Baseado em Eventos:}
+      \begin{itemize}
+        \item Simula segundo a segundo através de um loop temporal.
+        \item Incorpora ordens, fila de liquidez e latência microestrutural.
+        \item Complexo de construir; usado em testes de homologação pré-produção.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Vieses}
+
+% --- SLIDE 5: ARMADILHA LOOKAHEAD BIAS ---
+\begin{frame}{A Armadilha Suprema: O Lookahead Bias}
+  \begin{racional}{O Erro Fatal que Zera Projetos e Elimina Candidatos}
+    O Lookahead Bias ocorre ao utilizar informações futuras no momento da tomada de decisão de portfólio.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Rigor da Defasagem Temporal:}
+      \begin{itemize}
+        \item No fechamento do mês $t$, calculamos os pesos com dados observados ($w_{i, t}$).
+        \item Esta carteira gerará retornos no mês seguinte ($t+1$).
+        \item Retorno do portfólio no período:
+          $R_{port, t+1} = \sum_{i=1}^{N} w_{i, t} \times R_{i, t+1}$.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Implementação Segura:}
+      \begin{itemize}
+        \item Aplicamos o método \texttt{.shift(-1)} na matriz de retornos mensais brutos.
+        \item Alinha os retornos reais do mês seguinte na mesma linha dos pesos de hoje, evitando qualquer vazamento de informação!
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Custos}
+
+% --- SLIDE 6: GIRO E ATRITOS B3 ---
+\begin{frame}{Modelando Custos Reais: Giro e Atritos B3}
+  \begin{racional}{Inserindo Realismo Institucional na Simulação}
+    Operar no mercado real consome capital com corretagem, emolumentos B3 e slippage. Backtests sem custos são ilusões matemáticas.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{1. O Giro de Carteira (Turnover):}
+      \begin{itemize}
+        \item Mede as mudanças absolutas nas alocações de ativos mês a mês:
+          $\text{Giro}_t = \sum |w_{i, t} - w_{i, t-1}|$.
+        \item Reflete a intensidade operacional da estratégia.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{2. Dedução Realista de Custos:}
+      \begin{itemize}
+        \item Taxa transacional de $0.30\%$ ($30$ bps) por giro de rebalanceamento.
+        \item Cobre emolumentos, liquidação B3 e o impacto de preço (slippage).
+        \item Subtraído diretamente para obter o retorno líquido real!
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Estratégias}
+
+% --- SLIDE 7: LONG-ONLY VS LONG-SHORT ---
+\begin{frame}{Modelos de Operação: Long-Only vs. Long-Short}
+  \begin{racional}{Exposição Direcional de Mercado versus Spread de Alpha}
+    Podemos explorar a anomalia de momentum comprando vencedores ou operando posições compradas e vendidas simultaneamente.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Portfólio Long-Only:}
+      \begin{itemize}
+        \item Aloca capital apenas nas ações do Quintil Superior (Winners).
+        \item Vantagem: Simplicidade, não exige aluguel de ações e aproveita o prêmio de risco histórico de ações.
+        \item Fica 100\% exposto a quedas do mercado.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Portfólio Long-Short (Net Zero):}
+      \begin{itemize}
+        \item Compra Winners ($+$) e vende Losers ($-$).
+        \item Busca capturar apenas o spread relativo de retorno entre os dois grupos.
+        \item Protegido contra movimentos de baixa do mercado, mas com dobro de atrito operacional.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 8: CÓDIGO - ALINHAMENTO ---
+\begin{frame}[fragile]{Código: Alinhamento de Retornos Futuros}
+  \begin{racional}{Resample Mensal e Defasagem Temporal de Retornos}
+    Calculamos os retornos discretos mensais e aplicamos a defasagem temporal de $-1$ para preparar a multiplicação de matrizes segura.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# 1. Retornos mensais brutos dos ativos
+precos_m = precos.resample('ME').last()
+retornos_m = precos_m.pct_change()
+
+# 2. Defasagem crucial para evitar Lookahead Bias
+retornos_futuros = retornos_m.shift(-1)
+# O retorno na linha 't' passa a ser o retorno de 't+1'
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 9: CÓDIGO - TURNOVER ---
+\begin{frame}[fragile]{Código: Giro de Carteira (Turnover) e Custos}
+  \begin{racional}{Matemática Matricial Eficiente com Pandas}
+    Diferenciamos os pesos consecutivos para extrair a movimentação líquida e deduzimos custos transacionais de forma automatizada.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# 1. Retorno Bruto: Peso(t) * Retorno Futuro(t+1)
+ret_bruto = (pesos_winners * retornos_futuros).sum(axis=1)
+
+# 2. Giro de Carteira (Turnover) mensal
+turnover = pesos_winners.diff().abs().sum(axis=1)
+
+# 3. Deducao de custos transacionais de 30 bps (B3 + Slippage)
+custos = turnover * 0.0030
+ret_liquido = ret_bruto - custos
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 10: CÓDIGO - LONG-SHORT ---
+\begin{frame}[fragile]{Código: Simulação da Carteira Long-Short}
+  \begin{racional}{Neutralidade Neutra Combinando Ambas Pontas}
+    Construímos o portfólio comprado/vendido subtraindo a alocação dos perdedores do portfólio vencedor.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# 1. Pesos Long-Short: Comprado (+) e Vendido (-)
+pesos_ls = pesos_winners - pesos_losers
+
+# 2. Retorno Bruto e Giro (Turnover) L/S
+ret_bruto_ls = (pesos_ls * retornos_futuros).sum(axis=1)
+turnover_ls = pesos_ls.diff().abs().sum(axis=1)
+
+# 3. Retorno Liquido deduzindo custos operacionais
+custos_ls = turnover_ls * 0.0030
+ret_liquido_ls = ret_bruto_ls - custos_ls
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 11: CÓDIGO - BENCHMARK ---
+\begin{frame}[fragile]{Código: O Benchmark de Pesos Iguais}
+  \begin{racional}{Comparação de Mercado com Ativos Disponíveis}
+    Criamos um benchmark de pesos iguais ativo-a-ativo a cada período para medir o Alpha gerado pelas estratégias.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# Pesos iguais mensais apenas para ativos disponiveis
+pesos_b = pd.DataFrame(0.0, index=precos_m.index, columns=precos_m.columns)
+
+for data in precos_m.index:
+    ativos = precos_m.loc[data].dropna().index
+    if len(ativos) > 0:
+        pesos_b.loc[data, ativos] = 1.0 / len(ativos)
+
+ret_bench = (pesos_b * retornos_futuros).sum(axis=1)
+\end{lstlisting}
+\end{frame}
+
+\section{Prática \& Resultados}
+
+% --- SLIDE 12: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 4}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao rodar o script \texttt{aula\_4\_codigo.py}, simulamos 10 anos de historico liquido com atritos reais e exportamos as series e plots.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Exportacao da Curva de Patrimonio}
+      \begin{itemize}
+        \item \texttt{aula\_4\_performance\_acumulada.csv}
+        \item \texttt{aula\_4\_performance\_acumulada.xlsx}
+        \item Contem a serie mensal do patrimonio acumulado de todas as estrategias.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{aula\_4\_turnover\_friccoes.png}
+        \item Mostra a media mensal de Turnover e o impacto dos custos totais da B3 na performance das estrategias.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Retornos Historicos Liquidos (2016-2026)}
+      \begin{itemize}
+        \item \textbf{Momentum Long-Only:} \textbf{277.75\%}
+        \item \textbf{Momentum Long-Short:} \textbf{109.08\%}
+        \item \textbf{Benchmark IBOVESPA EW:} \textbf{492.64\%}
+        \item \textbf{Cache de Retornos:} Salvo em \texttt{ibovespa\_retornos\_backtest.csv} para a Aula 5.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 13: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: Os Desafios do Long-Short na B3}
+  \begin{racional}{Por que a Estrategia Long-Short Rendou Menos que a Long-Only?}
+    Muitas vezes, a teoria academica do Long-Short colide com as barreiras estruturais do mercado real brasileiro.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Giro de Carteira (Turnover) em Dobro}
+      \begin{itemize}
+        \item Rebalancear posicoes compradas E vendidas exige o dobro de negociacao.
+        \item O custo transacional acumulado no Long-Short corroe drasticamente o retorno bruto ao longo de 10 anos.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Friccoes e Aluguel de Acoes}
+      \begin{itemize}
+        \item Operar vendido (Short) requer alugar acoes, cujas taxas de aluguel (Doador vs Tomador) sao elevadas na B3.
+        \item \textbf{Risco de Short Squeeze:} Em ralis de mercado, as acoes perdedoras (Losers) podem subir repentinamente, forcando o fechamento de posicoes com prejuizos asperos.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 13: CONEXÃO COM O DESAFIO ITAÚ ---
+\begin{frame}{Como a Banca da Itaú Asset Julga Nosso Trabalho}
+  \begin{racional}{Critérios de Avaliação Profissional do Comitê}
+    Gestores quantitativos seniores e analistas do Itaú priorizam rigor científico e realismo técnico sobre a beleza isolada dos retornos simulados.
+  \end{racional}
+
+  \textbf{O que demonstrar no relatório para impressionar a banca:}
+  \begin{itemize}
+    \item \textbf{Integridade Metodológica:} Detalhar como o uso do \texttt{.shift(-1)} garante a imunidade absoluta contra o \textbf{Lookahead Bias}.
+    \item \textbf{Análise de Custos e Fricção:} Demonstrar maturidade de mercado ao computar o \textbf{Turnover} e penalizar os retornos em $0.30\%$ por giro.
+    \item \textbf{Benchmark Honesto:} Provar que a comparação é justa, utilizando o universo exato do IBOVESPA rebalanceado, sem viés de seleção.
+  \end{itemize}
+\end{frame}
+
+% --- SLIDE 14: CONCLUSÃO ---
+\begin{frame}{Conclusão \& Próximos Passos}
+  \begin{racional}{O que Consolidamos na Aula 4}
+    Criamos um motor de simulação estruturado, blindado contra espionagem temporal, modelado com custos operacionais reais e que salva a base em cache local.
+  \end{racional}
+
+  \textbf{Próxima Aula: Gestão de Risco e Métricas de Performance (Aula 5)}
+  \begin{itemize}
+    \item Anualização e cálculo do **CAGR** (Taxa de Crescimento Anual Composta).
+    \item **Sharpe Ratio** preciso descontando o custo de capital livre de risco (Selic 6.0\% a.a.).
+    \item Desenho estatístico do **Drawdown Máximo** e tempos de recuperação (*underwater*).
+    \item Geração de plots profissionais salvando em \texttt{curva\_performance\_momentum.png}.
+  \end{itemize}
+\end{frame}
+
+\end{document}

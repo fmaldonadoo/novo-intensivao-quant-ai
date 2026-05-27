@@ -1,0 +1,355 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 7: Inteligência Quant Avançada \& ML}}
+\subtitle{Classificação de Regimes, Rigor Temporal e o Pitch para o Itaú}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Recapitulação}
+
+% --- SLIDE 2: RECAPITULANDO AULA 1 A 4 ---
+\begin{frame}{Recapitulando as Aulas 1 a 4: Dados e Backtesting}
+  \begin{racional}{Do Pipeline Livre de Vieses ao Backtest Vetorizado Realista}
+    Construímos a fundação de dados históricos do IBOVESPA livre de sobrevivência e simulamos o sinal de Momentum 12-1 aplicando taxas reais da B3.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Ingestão e Sinais:}
+      \begin{itemize}
+        \item Wikipedia scraping e ffill salvos em cache local.
+        \item Classificação cross-seccional baseada em ranks mensais de quintil.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Simulação Realista:}
+      \begin{itemize}
+        \item Lookahead bias neutralizado com defasagem de retornos via \texttt{.shift(-1)}.
+        \item Custos de transação de $0.30\%$ aplicados sobre o turnover mensal.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 3: RECAPITULANDO AULA 5 E 6 ---
+\begin{frame}{Recapitulando as Aulas 5 e 6: Risco e Filtros}
+  \begin{racional}{Avaliação Unificada de Risco e a Introdução de Chaveamento}
+    Calculamos métricas padrão de Sharpe Ratio (CDI Selic a 6\%) e Drawdown Máximo, e construímos um filtro tático de regime com a média móvel SMA10.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Métricas de Fundos:}
+      \begin{itemize}
+        \item Sharpe Ratio anualizado medindo a eficiência e Drawdown Máximo pico-a-fundo via \texttt{.cummax()}.
+        \item Gráficos profissionais de Underwater Curve com áreas de queda sombreadas.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{A SMA10 de Proteção:}
+      \begin{itemize}
+        \item Chaveamento dinâmico para Caixa/CDI quando o mercado cruza abaixo da Média Móvel de 10 meses.
+        \item Protege contra perdas agudas e encurta a profundidade do drawdown.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{IA no Desafio}
+
+% --- SLIDE 4: IA NO DESAFIO ---
+\begin{frame}{Como a Banca do Itaú Avalia Inteligência Artificial}
+  \begin{racional}{Rigor Estatístico e Explicabilidade vs. Caixas-Pretas Buzzwords}
+    A comissão de avaliação da Itaú Asset busca modelos com fundamentos econômicos sólidos, alta transparência e robustez metodológica.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Por que a Regressão Logística?}
+      \begin{itemize}
+        \item Modelo de classificação clássico e linear com **explicabilidade absoluta**.
+        \item Mapeia exatamente a importância de cada atributo (coeficientes) no sinal de alocação final do robô.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{O Racional do Modelo:}
+      \begin{itemize}
+        \item O classificador prevê se o próximo mês será de alta (Bull Market) baseando-se no comportamento atual do mercado.
+        \item Se a probabilidade for $>50\%$, investimos nas ações. Caso contrário, Caixa.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Modelagem}
+
+% --- SLIDE 5: FEATURE ENGINEERING ---
+\begin{frame}{Feature Engineering: Atributos do Regime de Mercado}
+  \begin{racional}{Sintetizando Sinais de Volatilidade e Momentum de Mercado}
+    Criamos variáveis informacionais (features) baseadas no comportamento histórico do índice benchmark de pesos iguais do IBOVESPA.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Atributos Preditivos (Features X):}
+      \begin{itemize}
+        \item \textbf{Vol\_3M:} Volatilidade de 3 meses, medindo o estresse recente do mercado.
+        \item \textbf{Mom\_3M:} Momentum curto (retorno de 3 meses) para tendências rápidas.
+        \item \textbf{Mom\_12M:} Momentum longo (retorno de 12 meses) para ciclos de mercado.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{A Variável Target ($y_t$):}
+      \begin{itemize}
+        \item Classificador binario classico: $y_t \in \{0, 1\}$.
+        \item $y_t = 1$: Retorno do mercado no mes seguinte ($t+1$) eh positivo (Bull).
+        \item $y_t = 0$: Retorno do mercado no mes seguinte eh negativo/nulo (Bear).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 6: RIGOR TEMPORAL ---
+\begin{frame}{Rigor Quant: Divisão Temporal Treino/Teste}
+  \begin{racional}{Eliminação Absoluta do Vazamento de Dados (Data Leakage)}
+    Diferente de problemas de ciência de dados de fotos ou textos, em finanças quantitativas **nunca** podemos embaralhar a base de dados (random split) pois vaza o futuro.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{A Linha de Corte Cronológica:}
+      \begin{itemize}
+        \item Dividimos a base estritamente de forma temporal, estabelecendo corte no fim de 2022.
+        \item \textbf{Treino In-Sample (2016-2022):} O modelo aprende e ajusta seus coeficientes nos dados passados.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Simulação Realista:}
+      \begin{itemize}
+        \item \textbf{Teste Out-of-Sample (2023-2026):} O robô toma decisões dinâmicas sobre dados futuros inéditos.
+        \item Simula com precisão o comportamento real que o fundo de investimento teria em produção diária.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 7: COEFICIENTES DO MODELO ---
+\begin{frame}{Explicabilidade: Coeficientes e Econometria}
+  \begin{racional}{Transparência Quant e Justificativa de Parâmetros}
+    Ao ajustar a Regressão Logística, o modelo atribui pesos claros a cada feature, satisfazendo a regulação interna de riscos institucionais.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Os Sinais Aprendidos:}
+      \begin{itemize}
+        \item \textbf{Mom\_12M (+0.3862):} Coeficiente positivo indica que uma forte tendência de longo prazo aumenta a probabilidade de alta contínua.
+        \item \textbf{Mom\_3M (-0.3907):} Coeficiente negativo aponta reversão rápida após aceleração curta excessiva (esticamento de preço).
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Rigor Analítico:}
+      \begin{itemize}
+        \item \textbf{Vol\_3M (+0.0847):} A volatilidade recente atua como sinalizador de oscilação neutra-positiva nesta série in-sample.
+        \item A banca avaliadora prefere ver este tipo de análise econométrica detalhada do que redes complexas incompreensíveis.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 8: CÓDIGO - ATRITOS E FEATURES ---
+\begin{frame}[fragile]{Código: Feature Engineering e Target de ML}
+  \textit{Extração de atributos preditivos de volatilidade e momentum usando rolagem de eixos em Pandas:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+# 1. Atributos de Mercado (Features X)
+vol_m = retorno_bench.rolling(window=3).std()
+mom_c = retorno_bench.rolling(window=3).sum()
+mom_l = retorno_bench.rolling(window=12).sum()
+
+df_feat = pd.DataFrame({'Vol_3M': vol_m,
+                        'Mom_3M': mom_c,
+                        'Mom_12M': mom_l})
+
+# 2. Target y: Bull Market no mes seguinte
+target = (retorno_bench.shift(-1) > 0.0).astype(float)
+df_ml = pd.concat([df_feat, target.rename('Target')],
+                  axis=1).dropna()
+X = df_ml[['Vol_3M', 'Mom_3M', 'Mom_12M']]
+y = df_ml['Target']
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 9: CÓDIGO - TREINAMENTO ---
+\begin{frame}[fragile]{Código: Divisão Temporal e Ajuste do Modelo}
+  \textit{Rigor quantitativo aplicando a linha de corte chronological sem contaminação do passado:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+# 1. Divisao Temporal Cronologica (sem embaralhar!)
+data_c = pd.to_datetime("2022-12-31")
+X_tr = X.loc[X.index <= data_c]
+y_tr = y.loc[y.index <= data_c]
+X_te = X.loc[X.index > data_c]
+
+# 2. Ajuste do Modelo de Regressao Logistica (scikit-learn)
+modelo = LogisticRegression()
+modelo.fit(X_tr, y_tr)
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 10: CÓDIGO - SIMULAÇÃO ---
+\begin{frame}[fragile]{Código: Otimização Out-of-Sample e Caixa}
+  \textit{Predição de probabilidades fora da amostra e loop dinâmico de alocação de Caixa:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+# 1. Predicao de probabilidades fora da amostra (Out-of-Sample)
+probs = modelo.predict_proba(X_te)[:, 1]
+sinal_ml = pd.Series((probs > 0.50).astype(float), index=X_te.index)
+
+# 2. Loop de alocacao dinamica em Caixa (CDI) em Bear Markets
+retorno_ml = [0.0]
+for i in range(1, len(X_te.index)):
+    data = X_te.index[i]
+    decisao = sinal_ml.loc[X_te.index[i-1]]
+    
+    if np.isnan(decisao) or decisao == 1.0:
+        retorno_ml.append(retorno_liquido_long.loc[data])
+    else:
+        retorno_ml.append(rf_mensal)
+\end{lstlisting}
+\end{frame}
+
+\section{Prática \& Resultados}
+
+% --- SLIDE 11: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 7}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao rodar o script \texttt{aula\_7\_codigo.py}, treinamos a Regressão Logística, executamos o backtest Out-of-Sample e salvamos predições e plots.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Exportacao de Dados (Predições)}
+      \begin{itemize}
+        \item \texttt{aula\_7\_predicoes\_ml.csv}
+        \item \texttt{aula\_7\_predicoes\_ml.xlsx}
+        \item Contem as features de mercado, a probabilidade predita de Bull Market e o sinal de alocacao gerado pelo modelo a cada mes.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{curva\_performance\_ml.png} (curva de patrimonio e drawdowns).
+        \item \texttt{aula\_7\_ia\_probabilidades.png} (probabilidades dinâmicas de alta preditas).
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Métricas Out-of-Sample (2023-2026)}
+      \begin{itemize}
+        \item \textbf{Momentum Long-Only (Sem Filtro):} Acum = \textbf{3.10\%}, Sharpe = \textbf{-0.18}, MDD = \textbf{-22.77\%}.
+        \item \textbf{Momentum Protegido (SMA10):} Acum = \textbf{5.43\%}, Sharpe = \textbf{-0.26}, MDD = \textbf{-19.95\%}.
+        \item \textbf{Momentum ML (Filtro ML):} Acum = \textbf{12.13\%}, Sharpe = \textbf{-0.03}, MDD = \textbf{-22.77\%}.
+        \item \textbf{Benchmark IBOVESPA EW:} Acum = \textbf{26.12\%}, Sharpe = \textbf{0.20}, MDD = \textbf{-23.84\%}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 12: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: A Superioridade de IA Explicavel (XAI)}
+  \begin{racional}{Por que a Regressao Logistica bate modelos complexos em Financas?}
+    Muitas equipes tentarao impressionar o comite com Redes Neurais profundas (LSTMs, Transformers) ou random forests.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Perigo da Caixa-Preta (Black-Box)}
+      \begin{itemize}
+        \item Modelos com milhares de parametros sofrem de **overfitting** violento em series financeiras curtas e com baixo sinal-ruido.
+        \item Decoram o ruido historico e falham desastrosamente fora da amostra (mercado real).
+        \item Nao possuem justificativa economica clara dos pesos.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{A Forca da Simplicidade Linear}
+      \begin{itemize}
+        \item A Regressao Logistica eh linear, transparente e restringe a complexidade.
+        \item \textbf{Coeficientes Claros:} Mom\_12M positivo ($+0.38$) valida a tese de persistencia de longo prazo da bolsa. Mom\_3M negativo ($-0.39$) sinaliza exaustao de mercado em ralis curtos.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 12: CONEXÃO COM O DESAFIO ITAÚ ---
+\begin{frame}{Como a Banca Julga Nosso Modelo de IA no Relatório}
+  \begin{racional}{Diferenciação Metodológica frente ao Comitê Técnico do Itaú}
+    Centenas de grupos tentarão aplicar redes neurais profundas de alta complexidade (LSTMs, Transformers) que sofrem de overfitting severo em séries temporais curtas.
+  \end{racional}
+
+  \textbf{Argumentos de Defesa da Equipe da ImpactUFSCar no Pitch:}
+  \begin{itemize}
+    \item \textbf{Imunidade a Overfitting:} Justificar a escolha da Regressão Logística como uma barreira robusta de alta explicabilidade que previne o ajuste excessivo ao ruído.
+    \item \textbf{Garantia Temporal Estrita:} Destacar que a divisão temporal impede vazamentos de informação histórica, comprovando seriedade científica.
+    \item \textbf{Realismo Operacional Absoluto:} Demonstrar que todos os atritos transacionais B3 ($0.30\%$) continuam rigorosamente computados, mesmo sob o cérebro da IA.
+  \end{itemize}
+\end{frame}
+
+% --- SLIDE 13: ESTRUTURA DO RELATÓRIO ---
+\begin{frame}{Estrutura Científica do Relatório de Submissão}
+  \begin{racional}{Roteiro Prático de Redação do Relatório do Itaú}
+    O relatório escrito deve convencer os gestores da Itaú Asset de que a ImpactUFSCar concebeu e validou um modelo quantitativo com integridade profissional.
+  \end{racional}
+
+  \textbf{Seções recomendadas para o documento final de submissão:}
+  \begin{enumerate}
+    \item \textbf{Introdução e Hipótese Behavioral:} Teoria comportamental de Momentum.
+    \item \textbf{Tratamento de Dados (Wiki):} Metodologia de neutralização de sobrevivência.
+    \item \textbf{Especificação do Portfólio (12-1):} Regra de formação cross-seccional de quintil.
+    \item \textbf{Motor de Backtest Líquido:} Atritos transacionais B3 reais baseados em turnover.
+    \item \textbf{Gestão de Regime Tático (SMA10 vs. ML):} Filtro tradicional e o classificador de IA.
+    \item \textbf{Conclusão de Risco e Oportunidades:} Lições aprendidas e limites práticos.
+  \end{enumerate}
+\end{frame}
+
+% --- SLIDE 14: CONCLUSÃO ---
+\begin{frame}{Encerramento do Curso: Vocês Estão Prontos!}
+  \begin{racional}{Parabéns, ImpactUFSCar! O Desafio Itaú Quant AI Aguarda Vocês}
+    Parabéns! Completamos a estruturação de um pipeline completo de pesquisa quantitativa de padrão institucional, com a mais alta integridade científica e rigor de mercado.
+  \end{racional}
+
+  \textbf{O Conhecimento Consolidado:}
+  \begin{itemize}
+    \item Ingestão, higienização de cotações, neutralização de sobrevivência e caches locaux.
+    \item Desenvolvimento de sinais cross-seccionais com ranks em Pandas.
+    \item Motores vetorizados livres de lookahead bias com dedução realista de custos B3.
+    \item Anualizações de Sharpe Ratio (CDI Selic) e Maximum Drawdown pico-a-fundo.
+    \item Otimização de regimes de cauda com SMA10 e Inteligência Artificial via scikit-learn.
+  \end{itemize}
+\end{frame}
+
+\end{document}

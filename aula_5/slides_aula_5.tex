@@ -1,0 +1,366 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{../shared/impact_style}
+
+\title{\textbf{Aula 5: Avaliação de Performance \& Risco}}
+\subtitle{Sharpe Ratio, Volatilidade Anualizada e o Temido Drawdown}
+\author{ImpactUFSCar \textbar\ Desafio Quant AI Itaú}
+\date{2026}
+
+\begin{document}
+
+% --- SLIDE DE TÍTULO ---
+\begin{frame}[plain]
+  \titlepage
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[draw=ItauOrange, fill=ItauOrange, rounded corners=3pt] (0,0) rectangle (2.5,0.4);
+      \node[text=white] at (1.25,0.2) {\textbf{\scriptsize ImpactUFSCar}};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\section{Recapitulação}
+
+% --- SLIDE 2: RECAPITULANDO AULA 1 E 2 ---
+\begin{frame}{Recapitulando as Aulas 1 e 2: Dados e Sobrevivência}
+  \begin{racional}{Concepção Científica de Dados Quant}
+    Iniciamos o curso aprendendo a estruturar a pesquisa quantitativa com integridade, coletando dados livres de viés de sobrevivência.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Engenharia de Ingestão:}
+      \begin{itemize}
+        \item \textbf{Scraping Wikipédia:} Capturamos os tickers históricos ativos a cada período para banir o viés de sobrevivência.
+        \item \textbf{Qualidade de Cotações:} Limpeza rigorosa, alinhamento temporal e \texttt{ffill} nas cotações de 10 anos.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Cache e Reprodutibilidade:}
+      \begin{itemize}
+        \item Salvamos a matriz consolidada no arquivo \texttt{ibovespa\_precos\_limpos.csv} na raiz do repositório.
+        \item Base limpa para desenvolvimento local offline de alta velocidade.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 3: RECAPITULANDO AULA 3 E 4 ---
+\begin{frame}{Recapitulando as Aulas 3 e 4: Sinais e Backtest}
+  \begin{racional}{Da Hipótese Comportamental ao Retorno Líquido de Fricção}
+    Desenvolvemos a estratégia quantitativa clássica de Momentum Cross-Seccional e a validamos em um simulador de atritos reais da B3.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Sinal de Momentum 12-1:}
+      \begin{itemize}
+        \item Calculamos o rank percentual mensal ex-reversão de curtíssimo prazo via \texttt{.rank(axis=1, pct=True)}.
+        \item Mapeamos e alocamos pesos iguais nos portfólios Winners ($\ge 0.8$) e Losers ($\le 0.2$).
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Motor de Backtest Vetorizado:}
+      \begin{itemize}
+        \item Imunidade contra o \textbf{Lookahead Bias} através de defasagem de retornos futuros com \texttt{.shift(-1)}.
+        \item Penalização transacional B3 realista de $0.30\%$ baseada no **Turnover** mensal da carteira.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Risco}
+
+% --- SLIDE 4: RETORNO NÃO É TUDO ---
+\begin{frame}{Risco no Mercado Real: Retorno Bruto Não é Tudo}
+  \begin{racional}{Mentalidade Institucional da Itaú Asset}
+    Um gestor quantitativo busca retornos consistentes e robustos. Um portfólio de alta rentabilidade que cai 50\% a qualquer momento é insustentável.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Por que avaliar o risco?}
+      \begin{itemize}
+        \item \textbf{Custos de Capital:} No Brasil, a alta taxa de juros (CDI/Selic) é a barreira mínima que toda estratégia ativa precisa vencer.
+        \item \textbf{Sobrevivência Financeira:} Limitar o tamanho das perdas máximas evita que investidores ou fundos quebrem ou abandonem o modelo.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{O Framework de Medição:}
+      \begin{itemize}
+        \item \textbf{CAGR:} Taxa de crescimento composta real anualizada.
+        \item \textbf{Volatilidade:} Dispersão anualizada das oscilações.
+        \item \textbf{Sharpe Ratio:} Prêmio de risco gerado por volatilidade.
+        \item \textbf{Maximum Drawdown:} Dor histórica máxima.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Métricas}
+
+% --- SLIDE 5: CAGR ---
+\begin{frame}{CAGR: Taxa de Crescimento Anual Composta}
+  \begin{racional}{Retorno Anualizado Geométrico de Alta Precisão}
+    O CAGR representa a taxa de retorno anual constante que seria necessária para gerar o mesmo patrimônio final, assumindo reinvestimento de lucros.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Erro da Média Aritmética:}
+      \begin{itemize}
+        \item A média aritmética distorce a realidade geométrica (ex: ganhar 50\% e perder 50\% resulta em perda real de 25\%, mas média aritmética de 0\%).
+        \item O CAGR normaliza e corrige a volatilidade acumulada.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{A Equação Geométrica:}
+      \begin{itemize}
+        \item Calculamos o CAGR a partir do retorno acumulado final e do número total de meses $N$:
+          $CAGR = (1 + R_{acum})^{\frac{12}{N}} - 1$.
+        \item Esta métrica padroniza o retorno temporal, permitindo comparar estratégias de durações diferentes.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 6: VOLATILIDADE ---
+\begin{frame}{Volatilidade Anualizada: Medindo a Dispersão}
+  \begin{racional}{Escalabilidade Temporal e a Raiz Quadrada do Tempo}
+    A volatilidade mede o desvio padrão dos retornos. Para anualizar o risco, multiplicamos a volatilidade mensal pela raiz quadrada de 12.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{O Conceito de Risco:}
+      \begin{itemize}
+        \item Mede as oscilações de preços ao redor da média.
+        \item É a métrica mais aceita e utilizada no mercado financeiro para precificar risco e dimensionar posições.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{A Escala da Raiz do Tempo:}
+      \begin{itemize}
+        \item Retornos escalam linearmente com o tempo, mas o desvio padrão escala com a raiz quadrada do tempo:
+          $\sigma_{anual} = \sigma_{mensal} \times \sqrt{12}$.
+        \item Baseia-se no pressuposto estatístico i.i.d. de independência temporal.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 7: SHARPE RATIO ---
+\begin{frame}{O Índice de Sharpe: Eficiência e Risco}
+  \begin{racional}{Retorno Excedente por Unidade de Volatilidade}
+    Criado por William Sharpe, mede a qualidade do retorno gerado, avaliando se o investidor está sendo pago pelo risco que corre.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{A Taxa Livre de Risco ($R_f$):}
+      \begin{itemize}
+        \item No Brasil, a Selic/CDI é a barreira quantitativa mínima de qualquer investidor.
+        \item Assumimos um proxy conservador de custo de oportunidade de $6.0\%$ a.a. nos nossos cálculos.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Fórmula e Réguas de Indústria:}
+      \begin{itemize}
+        \item $S = \frac{CAGR - R_f}{\sigma_{anual}}$.
+        \item \textbf{Classificação de Performance:}
+          \begin{itemize}
+            \item $S \ge 1.0$: Excelente eficiência comercial.
+            \item $0.5 \le S < 1.0$: Bom/Razoável.
+            \item $S < 0.5$: Ineficiente (pouco atrativo).
+          \end{itemize}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 8: MAXIMUM DRAWDOWN ---
+\begin{frame}{O Temido Maximum Drawdown (MDD)}
+  \begin{racional}{A Medida de Risco de Sobrevivência e Desistência}
+    O Maximum Drawdown é a pior queda histórica acumulada pico-a-fundo enfrentada por um investidor.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Por que é uma Métrica Crítica?}
+      \begin{itemize}
+        \item \textbf{Dor Psicológica:} Quedas superiores a 25\% ou 30\% costumam levar à desistência do cliente ou encerramento do fundo.
+        \item \textbf{Cálculo Vetorizado:} Usamos a função \texttt{.cummax()} para rastrear a linha de picos máximos.
+      \end{itemize}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \textbf{Equação de Queda:}
+      \begin{itemize}
+        \item Em qualquer data $t$, o drawdown é a queda em relação ao pico máximo anterior:
+          $D_t = \frac{E_t - \max_{s \le t} E_s}{\max_{s \le t} E_s}$.
+        \item O $MDD$ é a queda mínima registrada:
+          $MDD = \min(D_t)$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Código da Aula}
+
+% --- SLIDE 9: CÓDIGO - CAGR E VOLATILIDADE ---
+\begin{frame}[fragile]{Código: Anualização de Métricas}
+  \begin{racional}{Cálculo de CAGR e Volatilidade Anualizada}
+    Escrevemos as fórmulas estatísticas de forma direta usando as propriedades matemáticas do Pandas e Numpy.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# 1. Retorno Acumulado Total
+acumulado = (1 + retornos).prod() - 1
+
+# 2. Retorno Anualizado (CAGR)
+n_meses = len(retornos)
+cagr = (1 + acumulado) ** (12 / n_meses) - 1
+
+# 3. Volatilidade Anualizada
+vol_mensal = retornos.std()
+vol_anual = vol_mensal * np.sqrt(12)
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 10: CÓDIGO - SHARPE E DRAWDOWN ---
+\begin{frame}[fragile]{Código: Sharpe Ratio e Maximum Drawdown}
+  \begin{racional}{Vetorização de Picos Históricos com cummax}
+    A função \texttt{.cummax()} do Pandas é perfeita para mapear picos de patrimônio e calcular quedas acumuladas sem loops custosos.
+  \end{racional}
+
+\begin{lstlisting}[language=Python]
+# 1. Sharpe Ratio Anualizado (Selic 6.0% a.a.)
+rf_mensal = (1 + 0.06) ** (1/12) - 1
+excesso_mensal = retornos - rf_mensal
+sharpe = (excesso_mensal.mean() / vol_mensal) * np.sqrt(12)
+
+# 2. Maximum Drawdown pico-a-fundo
+patrimonio = (1 + retornos).cumprod()
+picos = patrimonio.cummax()
+drawdowns = (patrimonio - picos) / picos
+mdd = drawdowns.min()
+\end{lstlisting}
+\end{frame}
+
+% --- SLIDE 11: CÓDIGO - PLOTAGEM ---
+\begin{frame}[fragile]{Código: Plotagem de Subplots Combinados}
+  \textit{Painel profissional de subplots compartilhando o eixo temporal X:}
+  \vspace{0.1cm}
+
+\begin{lstlisting}[language=Python]
+# Subplots 2:1 verticais compartilhando datas no eixo X
+fig, ax = plt.subplots(2, 1, figsize=(10, 8), sharex=True,
+                       gridspec_kw={'height_ratios': [2, 1]})
+
+# Painel Superior: Curva de Patrimonio
+ax[0].plot(patrimonio.index, patrimonio.values, color='#EC7014',
+           linewidth=2, label='Estrategia')
+ax[0].set_ylabel('Multiplicador de Capital')
+
+# Painel Inferior: Area de Drawdown preenchida
+ax[1].plot(drawdowns.index, drawdowns.values * 100, color='#0A192F')
+ax[1].fill_between(drawdowns.index, drawdowns.values * 100, 0,
+                    color='#0A192F', alpha=0.1)
+ax[1].set_ylabel('Queda (%)')
+\end{lstlisting}
+\end{frame}
+
+\section{Prática \& Resultados}
+
+% --- SLIDE 12: O QUE ESPERAR ---
+\begin{frame}{Resultados Praticos: Outputs da Aula 5}
+  \begin{esperar}{O que foi gerado ao rodar o codigo?}
+    Ao rodar o script \texttt{aula\_5\_codigo.py}, calculamos as estatisticas avancadas de risco e geramos a planilha e o painel visual de performance.
+  \end{esperar}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Exportacao da Tabela de Risco}
+      \begin{itemize}
+        \item \texttt{aula\_5\_tabela\_estatisticas.csv}
+        \item \texttt{aula\_5\_tabela\_estatisticas.xlsx}
+        \item Contem as metricas organizadas de retorno total, CAGR, Volatilidade, Sharpe e Max Drawdown.
+      \end{itemize}
+      \textbf{Visualizacao Grafica}
+      \begin{itemize}
+        \item \texttt{curva\_performance\_momentum.png}
+        \item Painel de subplots: evolucao do patrimonio acumulado + area preenchida dos drawdowns temporarios.
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{Métricas Comparativas (Líquidas)}
+      \begin{itemize}
+        \item \textbf{Momentum Long-Only:} Sharpe de \textbf{0.45}, Vol de $22.83\%$, MDD de \textbf{-37.13\%}.
+        \item \textbf{Momentum Long-Short:} Sharpe de \textbf{0.17}, Vol de $13.62\%$, MDD de \textbf{-27.51\%}.
+        \item \textbf{Benchmark IBOVESPA EW:} Sharpe de \textbf{0.63}, Vol de $21.57\%$, MDD de \textbf{-39.81\%}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 13: REFLEXÃO QUANT ---
+\begin{frame}{Reflexao Quant: A Eficiencia do Momentum Puro}
+  \begin{racional}{Por que o Sharpe do Momentum Long-Only foi menor que o do Benchmark?}
+    O Momentum puro obteve um retorno expressivo de $277.75\%$, mas apresentou oscilacoes agressivas que penalizaram seu Sharpe.
+  \end{racional}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{A Alta Volatilidade do Momentum}
+      \begin{itemize}
+        \item Por selecionar acoes vencedoras do mercado (ex: WEGE3, CMIG4), o Momentum tende a comprar papeis com beta elevado nos momentos de alta.
+        \item \textbf{A Dor das Crises:} Quando o mercado reverte abruptamente (Bear Markets), a carteira sofre drawdowns asperos ($\approx -37\%$).
+      \end{itemize}
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+      \textbf{A Necessidade de um Filtro de Risco}
+      \begin{itemize}
+        \item No mercado institucional, um drawdown de quase $40\%$ inviabiliza comercialmente uma estrategia quantitativa.
+        \item \textbf{ SMA10 (Proxima Aula):} Precisamos de uma regra tática de chaveamento para alocar $100\%$ do capital em CDI quando a B3 estiver em tendencia de queda.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- SLIDE 13: CONEXÃO COM O DESAFIO ITAÚ ---
+\begin{frame}{Como a Banca da Itaú Asset Julga a Gestão de Risco}
+  \begin{racional}{Foco Absoluto nas Métricas de Risco da Alocação}
+    Os juízes seniores da Itaú Asset priorizam consistência de retornos e controle de perdas sobre rentabilidades simuladas elevadas sem justificativa estatística.
+  \end{racional}
+
+  \textbf{Práticas fundamentais para destacar no Pitch:}
+  \begin{itemize}
+    \item \textbf{Ajuste Rigoroso de Sharpe:} Provar dedução de custos de 0.30\% e usar benchmark honesto de Selic a 6.0\% a.a.
+    \item \textbf{Transparência do Drawdown:} Mostrar o gráfico duplo. Ocultar drawdowns elimina a credibilidade diante da banca.
+    \item \textbf{Honestidade Intelectual:} Explicar o subdesempenho pontual e propor soluções táticas (SMA10 na Aula 6).
+  \end{itemize}
+\end{frame}
+
+% --- SLIDE 14: CONCLUSÃO ---
+\begin{frame}{Conclusão \& Próximos Passos}
+  \begin{racional}{O que Consolidamos na Aula 5}
+    Aprendemos a calcular métricas avançadas de risco (CAGR, Volatilidade, Sharpe Ratio e Drawdowns) de forma vetorizada e construímos plots de nível profissional.
+  \end{racional}
+
+  \textbf{Próxima Aula: Filtro de Regime de Mercado de Média Móvel (Aula 6)}
+  \begin{itemize}
+    \item Inovação: Aplicar uma regra simples de Média Móvel (SMA10) sobre o índice IBOVESPA.
+    \item Chaveamento Tático: Mudar o portfólio para Caixa (100\% Selic) nos momentos de Bear Market.
+    \item O resultado espetacular: redução de drawdown de $-39\%$ para $-19\%$ e forte elevação de Sharpe!
+  \end{itemize}
+\end{frame}
+
+\end{document}
